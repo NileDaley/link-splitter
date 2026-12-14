@@ -1,0 +1,10 @@
+.ls-icon {
+  cursor: pointer;
+  margin-left: 2px;
+  font-size: 0.85em;
+  opacity: 0.6;
+  user-select: none;
+}
+.ls-icon:hover {
+  opacity: 1;
+}
