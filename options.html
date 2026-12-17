@@ -1,18 +1,111 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8" />
-<title>Link Splitter rules</title>
-<style>
-  body { font: 14px system-ui; max-width: 720px; margin: 24px auto; padding: 0 16px; }
-  textarea { width: 100%; height: 320px; font: 13px ui-monospace, monospace; }
-  #msg { margin-left: 8px; }
-</style>
-<h1>Link Splitter rules</h1>
-<p>
-  JSON array. Each rule: <code>sites</code> (hostnames, subdomains included),
-  <code>pattern</code> (regex), <code>url</code> (<code>$0</code> = match, <code>$1</code>… = groups).
-  Reload pages after saving.
-</p>
-<textarea id="rules" spellcheck="false"></textarea>
-<p><button id="save">Save</button><span id="msg"></span></p>
-<script src="rules.js"></script>
-<script src="options.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Link Splitter</title>
+<link rel="icon" href="icons/icon-32.png" />
+<link rel="stylesheet" href="options.css" />
+
+<body>
+  <main>
+    <header class="top">
+      <img src="icons/icon-128.png" alt="" width="48" height="48" />
+      <div class="title">
+        <h1>Link Splitter</h1>
+        <p>A shortcut to the other half of your work.</p>
+      </div>
+      <button id="expand" class="btn" type="button" hidden>Open in tab ↗</button>
+    </header>
+
+    <section class="intro" aria-label="How it works">
+      <div><h2>Less tab hopping. More flow.</h2><p>Spot familiar text. Click the ↗ beside it.<br />Keep the link and your work side by side.</p></div>
+      <div class="demo" aria-hidden="true"><div><small>ON YOUR PAGE</small><strong>Fix <mark>ISSUE-123 ↗</mark></strong><i></i><i></i></div><div><small>BESIDE IT</small><strong>ISSUE-123</strong><i></i><i></i></div></div>
+    </section>
+    <div class="section-head">
+      <div><h2>Your rules <span id="rule-count"></span></h2><p id="rule-status">Loading…</p></div>
+      <button id="add" class="btn primary">+ Add rule</button>
+    </div>
+    <section id="rules" aria-label="Rules"></section>
+    <div id="notice" class="notice" hidden><span id="notice-text" role="status"></span><button id="undo" class="btn" type="button">Undo</button></div>
+    <div class="save-row"><span id="saved" class="saved" role="status" aria-live="polite">Changes save automatically</span><button id="retry" class="btn" type="button" hidden>Retry save</button><span>Applies to open pages automatically</span></div>
+
+    <details class="advanced">
+      <summary>Backup &amp; restore</summary>
+      <p class="hint">Copy your rules to keep a backup. To restore one, paste its JSON below. Restoring replaces your current rules.</p>
+      <textarea id="json" spellcheck="false" aria-label="Rules as JSON"></textarea>
+      <div class="row">
+        <button id="copy-json" class="btn">Copy rules</button>
+        <button id="apply-json" class="btn">Restore rules</button>
+        <button id="reset" class="btn danger-ghost">Reset to defaults</button>
+        <span id="json-msg" class="hint" role="status"></span>
+      </div>
+    </details>
+  </main>
+
+  <template id="rule-tpl">
+    <article class="card">
+      <div class="card-head">
+        <label class="switch" title="Turn this rule on or off">
+          <input type="checkbox" class="enabled" aria-label="Rule enabled" />
+          <span></span>
+        </label>
+        <button class="rule-toggle" type="button" aria-expanded="false"><span class="rule-name"></span><span class="rule-description"></span></button>
+        <span class="badge regex-only" title="Written as a regular expression">Advanced</span>
+        <span class="rule-state"></span><span class="chevron" aria-hidden="true">⌄</span>
+      </div>
+      <div class="editor" hidden>
+      <label class="field name-field"><span>Rule name <small>· optional</small></span><input class="name" placeholder="e.g. Jira tickets" autocomplete="off" /></label>
+      <div class="fields">
+        <label class="field">
+          <span><b class="step">1</b> On these sites</span>
+          <input class="sites" placeholder="github.com, gitlab.com" spellcheck="false" autocomplete="off" />
+          <small>Hostnames, comma separated. Subdomains are included.</small>
+        </label>
+        <label class="field simple-only">
+          <span><b class="step">2</b> Find this text</span>
+          <input class="match mono" placeholder="ABC-*" spellcheck="false" autocomplete="off" />
+          <small>Use <code>*</code> for the part that changes. It matches letters, numbers, <code>-</code> and <code>_</code>.</small>
+        </label>
+        <label class="field simple-only wide">
+          <span><b class="step">3</b> Open this link</span>
+          <input class="link mono" placeholder="https://example.atlassian.net/browse/ABC-*" spellcheck="false" autocomplete="off" />
+          <small>Put <code>*</code> where the matching text should go. Multiple stars fill in from left to right.</small>
+        </label>
+        <label class="field regex-only">
+          <span>Match text (regex)</span>
+          <input class="pattern mono" placeholder="PROJ-\d+" spellcheck="false" autocomplete="off" />
+          <small>Anything on the page that matches gets a ↗.</small>
+        </label>
+        <label class="field regex-only wide">
+          <span>Open URL</span>
+          <input class="url mono" placeholder="https://example.atlassian.net/browse/$0" spellcheck="false" autocomplete="off" />
+          <small><code>$0</code> is the matched text. <code>$1</code>, <code>$2</code>… are regex groups. “Try it” below shows what each one found.</small>
+        </label>
+      </div>
+
+      <fieldset class="open-in">
+        <legend>Open links in</legend>
+        <label><input type="radio" value="split" /><span>◫ Split view</span></label>
+        <label><input type="radio" value="tab" /><span>↗ New tab</span></label>
+      </fieldset>
+      <p class="open-hint hint"></p>
+
+      <p class="error" role="status" hidden></p>
+
+      <div class="tester">
+        <label class="field">
+          <span>Give it a try <small>· preview only</small></span>
+          <input class="sample" placeholder="Paste some text from a page to test this rule…" spellcheck="false" autocomplete="off" />
+        </label>
+        <div class="preview" aria-live="polite"></div>
+      </div>
+      <p class="summary simple-only" hidden></p>
+      <div class="editor-footer"><button class="btn danger-ghost del" type="button">Delete rule</button><button class="btn done" type="button">Done</button></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="rules.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

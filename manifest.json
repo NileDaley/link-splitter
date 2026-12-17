@@ -1,8 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Link Splitter",
-  "version": "0.1.0",
-  "description": "Adds a ↗ icon after text matching your rules (e.g. Jira keys) that opens the target in a split view.",
+  "version": "0.2.0",
+  "description": "Adds a ↗ icon after text matching your rules (e.g. Jira keys) that opens the target in a split view or new tab.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Link Splitter rules",
+    "default_popup": "options.html?popup",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
   "permissions": ["storage"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [

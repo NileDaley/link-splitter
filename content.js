@@ -1,29 +1,30 @@
 (async () => {
-  const { rules = DEFAULT_RULES } = await chrome.storage.sync.get("rules");
-  const active = rules.filter((r) => siteMatches(r, location.hostname));
-  if (!active.length) return;
-
   const SKIP = "script,style,textarea,input,[contenteditable],.ls-icon";
+  let active = [];
+  let observer;
+  let timer;
 
   function decorate(node, matches) {
     // Last to first so earlier offsets stay valid after each split.
     for (const m of matches.reverse()) {
       // Already decorated on a previous scan.
       if (m.end === node.length && node.nextSibling?.classList?.contains("ls-icon")) continue;
-      // Already a link to the same place; no second affordance.
-      if (node.parentElement.closest("a")?.href === new URL(m.url).href) continue;
 
       if (m.end < node.length) node.splitText(m.end);
-      const icon = Object.assign(document.createElement("span"), {
-        className: "ls-icon",
-        textContent: "↗",
-        title: `Open ${m.url} in split view`,
-      });
-      icon.onclick = (e) => {
+      const icon = document.createElement("span");
+      icon.className = "ls-icon";
+      const where = m.openIn === "tab" ? "a new tab" : "split view";
+      icon.title = `Open ${m.url} in ${where}`;
+      icon.tabIndex = 0;
+      icon.setAttribute("role", "button");
+      icon.setAttribute("aria-label", `Open ${m.url} in ${where}`);
+      const open = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        chrome.runtime.sendMessage({ url: m.url });
+        chrome.runtime.sendMessage({ url: m.url, openIn: m.openIn });
       };
+      icon.onclick = open;
+      icon.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && open(e);
       node.after(icon);
     }
   }
@@ -41,11 +42,26 @@
     }
   }
 
-  scan(document.body);
-  // ponytail: rescans the whole body, debounced. Scan only added nodes if a page gets slow.
-  let timer;
-  new MutationObserver(() => {
+  // Runs on load and whenever rules change in the options page.
+  function apply(rules) {
+    active = activeRules(rules, location.hostname);
+    observer?.disconnect();
     clearTimeout(timer);
-    timer = setTimeout(() => scan(document.body), 300);
-  }).observe(document.body, { childList: true, subtree: true });
+    document.querySelectorAll(".ls-icon").forEach((i) => i.remove());
+    if (!active.length || !document.body) return;
+
+    scan(document.body);
+    // ponytail: rescans the whole body, debounced. Scan only added nodes if a page gets slow.
+    observer ??= new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => scan(document.body), 300);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  const { rules = DEFAULT_RULES } = await chrome.storage.sync.get("rules");
+  apply(rules);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "sync" && changes.rules) apply(changes.rules.newValue ?? DEFAULT_RULES);
+  });
 })();

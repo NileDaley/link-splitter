@@ -1,9 +1,11 @@
-chrome.runtime.onMessage.addListener(({ url }, sender) => {
-  open(url, sender.tab.id);
+chrome.runtime.onMessage.addListener(({ url, openIn }, sender) => {
+  open(url, sender.tab.id, openIn);
 });
 
-async function open(url, tabId) {
+async function open(url, tabId, openIn) {
   const tab = await chrome.tabs.get(tabId);
+  const adjacent = () => chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
+  if (openIn === "tab") return adjacent();
 
   // Already split: reuse the other side instead of stacking another tab.
   // ponytail: also replaces a split you made by hand; track opened ids if that bites.
@@ -17,6 +19,6 @@ async function open(url, tabId) {
     await chrome.tabs.create({ url, splitWithTabId: tab.id });
   } catch {
     // Chrome without the split view API: plain tab next to the current one.
-    await chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
+    await adjacent();
   }
 }
