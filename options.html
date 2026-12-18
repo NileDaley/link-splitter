@@ -17,9 +17,10 @@
       <button id="expand" class="btn" type="button" hidden>Open in tab ↗</button>
     </header>
 
-    <section class="intro" aria-label="How it works">
+    <section class="intro" aria-label="How it works" hidden>
       <div><h2>Less tab hopping. More flow.</h2><p>Spot familiar text. Click the ↗ beside it.<br />Keep the link and your work side by side.</p></div>
       <div class="demo" aria-hidden="true"><div><small>ON YOUR PAGE</small><strong>Fix <mark>ISSUE-123 ↗</mark></strong><i></i><i></i></div><div><small>BESIDE IT</small><strong>ISSUE-123</strong><i></i><i></i></div></div>
+      <button id="dismiss-intro" class="dismiss-intro" type="button" aria-label="Dismiss introduction" title="Dismiss introduction">×</button>
     </section>
     <div class="section-head">
       <div><h2>Your rules <span id="rule-count"></span></h2><p id="rule-status">Loading…</p></div>
@@ -31,7 +32,13 @@
 
     <details class="advanced">
       <summary>Backup &amp; restore</summary>
-      <p class="hint">Copy your rules to keep a backup. To restore one, paste its JSON below. Restoring replaces your current rules.</p>
+      <p class="hint">Download your rules as a JSON file, or import a backup. Importing replaces your current rules after confirmation.</p>
+      <div class="row">
+        <button id="download-json" class="btn" type="button" disabled>Download JSON</button>
+        <button id="import-json" class="btn" type="button" disabled>Import JSON file</button>
+        <input id="json-file" type="file" accept=".json,application/json" aria-label="Import rules from a JSON file" hidden />
+      </div>
+      <p class="hint">You can also copy or paste the JSON below.</p>
       <textarea id="json" spellcheck="false" aria-label="Rules as JSON"></textarea>
       <div class="row">
         <button id="copy-json" class="btn">Copy rules</button>

@@ -32,11 +32,14 @@ the sites it runs on, the text to look for, and the link to open. Use `*` for th
 - Choose whether the link opens in a split view (default) or a new tab.
 - "Give it a try" previews the matching text, destination, and what each `*` caught, without opening a link.
 - Deleted a rule by accident? **Undo** restores the last deleted rule while the settings page stays open.
+- Dismiss the introduction with **×**. It stays hidden in the popup and options page on this browser.
 
 Rules written as regex before simple mode existed show an "Advanced" badge and keep working (`$0` is the match,
 `$1`… are groups). Changes save automatically and apply to open pages immediately. If saving fails, a message
-and **Retry save** button appear. **Backup & restore** lets you copy rules as JSON or restore a backup;
-restoring and resetting ask before replacing existing rules.
+and **Retry save** button appear. Under **Backup & restore**, choose **Download JSON** to save
+`link-splitter-rules.json`, or **Import JSON file** to restore one. Copy/paste also remains available.
+Both formats use the same JSON array of rules; the local banner preference is not included.
+Restoring and resetting ask before replacing existing rules. Invalid JSON leaves your rules unchanged.
 
 ## Test
 

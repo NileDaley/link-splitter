@@ -16,6 +16,23 @@ $("#expand").hidden = location.search !== "?popup";
 $("#expand").onclick = () => chrome.runtime.openOptionsPage();
 jsonBox.addEventListener("input", () => { jsonDirty = true; });
 
+chrome.storage.local.get({ introDismissed: false }).then(({ introDismissed }) => {
+  $(".intro").hidden = introDismissed === true;
+}).catch(() => { $(".intro").hidden = false; });
+
+$("#dismiss-intro").onclick = async () => {
+  $("#dismiss-intro").disabled = true;
+  try {
+    await chrome.storage.local.set({ introDismissed: true });
+    $(".intro").hidden = true;
+    $("#add").focus();
+  } catch {
+    setSaved("Couldn't remember the dismissal. Please try again.", "warn");
+  } finally {
+    $("#dismiss-intro").disabled = false;
+  }
+};
+
 // Only keep the fields that belong to the rule's mode, so the JSON stays readable.
 const normalize = (r) => {
   const base = {
@@ -303,14 +320,15 @@ $("#copy-json").onclick = async () => {
     jsonBox.select();
   }
 };
-$("#apply-json").onclick = () => {
+function restoreRules(json) {
   try {
-    const parsed = JSON.parse(jsonBox.value);
+    const parsed = JSON.parse(json.replace(/^\uFEFF/, ""));
     if (!Array.isArray(parsed)) throw new Error("expected an array of rules");
     if (parsed.some((rule) => !rule || typeof rule !== "object" || Array.isArray(rule))) throw new Error("each rule must be an object");
     const restored = parsed.map(normalize);
     if (rules.length && !confirm(`Replace your ${rules.length} current rules with ${restored.length} restored rules?`)) return;
     rules = restored;
+    expandedRule = undefined;
     jsonDirty = false;
     deletedRule = undefined;
     $("#notice").hidden = true;
@@ -319,6 +337,35 @@ $("#apply-json").onclick = () => {
     jsonMsg.textContent = `Applied ${rules.length} rule${rules.length === 1 ? "" : "s"}.`;
   } catch (e) {
     jsonMsg.textContent = "Not applied: " + e.message;
+  }
+}
+$("#apply-json").onclick = () => restoreRules(jsonBox.value);
+
+$("#download-json").onclick = () => {
+  const blob = new Blob([JSON.stringify(rules, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "link-splitter-rules.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  jsonMsg.textContent = "JSON download started.";
+};
+
+$("#import-json").onclick = () => $("#json-file").click();
+$("#json-file").onchange = async () => {
+  const file = $("#json-file").files[0];
+  if (!file) return;
+  $("#import-json").disabled = true;
+  try {
+    restoreRules(await file.text());
+  } catch {
+    jsonMsg.textContent = "Couldn't read that file. Please choose it again.";
+  } finally {
+    $("#json-file").value = "";
+    $("#import-json").disabled = false;
   }
 };
 $("#reset").onclick = () => {
@@ -343,6 +390,8 @@ chrome.storage.sync.get({ rules: DEFAULT_RULES }).then((stored) => {
   $("#apply-json").disabled = false;
   $("#reset").disabled = false;
   $("#copy-json").disabled = false;
+  $("#download-json").disabled = false;
+  $("#import-json").disabled = false;
 }).catch(() => {
   setSaved("Couldn't load rules. Reopen this page to try again.", "warn");
 });
