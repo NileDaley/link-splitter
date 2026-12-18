@@ -17,26 +17,6 @@ const DEFAULT_RULES = [
     openIn: "split",
     sample: "Ticket: TASK-1234",
   },
-  {
-    name: "Preview environment",
-    enabled: true,
-    mode: "simple",
-    sites: ["github.com"],
-    match: "https://pr-*.preview.example.com",
-    link: "https://pr-*.preview.example.com",
-    openIn: "split",
-    sample: "Preview: https://pr-1845.preview.example.com",
-  },
-  {
-    name: "QA preview environment",
-    enabled: true,
-    mode: "simple",
-    sites: ["github.com"],
-    match: "https://pr-*.preview-qa.example.com",
-    link: "https://pr-*.preview-qa.example.com",
-    openIn: "split",
-    sample: "Preview: https://pr-1845.preview-qa.example.com",
-  },
 ];
 
 const isSimple = (rule) => rule.mode === "simple";
